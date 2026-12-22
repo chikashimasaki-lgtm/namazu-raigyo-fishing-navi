@@ -165,6 +165,12 @@ function wmo(code){
 }
 
 // ---------- データ取得 ----------
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function getJson(url,label){
+  const r=await fetch(url);
+  if(!r.ok)throw new Error(`${label}が応答しません（HTTP ${r.status}）`);
+  return r.json();
+}
 async function fetchAll(lat,lon){
   const wxU="https://api.open-meteo.com/v1/forecast"+
     `?latitude=${lat}&longitude=${lon}`+
@@ -174,7 +180,7 @@ async function fetchAll(lat,lon){
   const flU="https://flood-api.open-meteo.com/v1/flood"+
     `?latitude=${lat}&longitude=${lon}&daily=river_discharge&past_days=7&forecast_days=7`;
   const [wx,fl]=await Promise.all([
-    fetch(wxU).then(r=>r.json()), fetch(flU).then(r=>r.json())]);
+    getJson(wxU,'天気データ'), getJson(flU,'流量データ')]);
   return {wx,fl};
 }
 
@@ -302,7 +308,7 @@ async function load(){
     const {wx,fl}=await fetchAll(lat,lon);
     render(buildWeek(wx,fl));
   }catch(e){
-    el.innerHTML=`<div class="error">取得失敗: ${e.message}<br>ネット接続を確認して再読み込みしてください。</div>`;
+    el.innerHTML=`<div class="error">取得失敗: ${esc(e.message)}<br>ネット接続を確認して再読み込みしてください。</div>`;
   }
 }
 document.getElementById("reload").onclick=load;
